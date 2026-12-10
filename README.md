@@ -2,7 +2,9 @@
 
 Установщик библиотек для игр и программ на Windows 11 и Windows 10 22H2 x64. Распакуйте ZIP и запустите `Install.cmd`. После подтверждения UAC он скачает пакеты с сайтов производителей, проверит SHA-256 и подписи Authenticode и запустит установку. Для загрузки нужен интернет.
 
-[Скачать ZIP без входа в GitHub](https://codeload.github.com/moz9/Windows-Runtime-Installer/zip/refs/heads/main). Архив с контрольной суммой также доступен после входа в GitHub в разделе **Artifacts**. [Сборки Check installer](../../actions/workflows/check.yml?query=branch%3Amain).
+[Скачать ZIP последнего релиза](https://github.com/moz9/Windows-Runtime-Installer/releases/latest/download/Windows-Runtime-Installer.zip) · [Релиз и контрольная сумма SHA-256](https://github.com/moz9/Windows-Runtime-Installer/releases/latest)
+
+[Скачать ZIP из текущей ветки `main`](https://codeload.github.com/moz9/Windows-Runtime-Installer/zip/refs/heads/main).
 
 ## Состав
 
