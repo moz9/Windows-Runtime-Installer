@@ -26,22 +26,38 @@ if ($LASTEXITCODE -ne 0 -or $runtimePlan -match 'sdk-10\.0-x64' -or $runtimePlan
 $directory = New-PackageScratch
 try {
     $buildScript = Join-Path $directory 'Build-Release.ps1'
-    $releaseFiles = 'Install.cmd','Install.ps1','PackageTools.ps1','packages.json','README.md','LICENSE'
+    $releaseFiles = 'Install.ps1','PackageTools.ps1','packages.json','README.md','LICENSE'
     foreach ($file in $releaseFiles + 'Build-Release.ps1') {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $directory
     }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Launcher') -Destination $directory -Recurse
     $archive = & $buildScript
     if ($archive -ne (Join-Path $directory 'dist\Windows-Runtime-Installer.zip')) { throw 'Unexpected ZIP location.' }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::OpenRead($archive)
     try {
-        if (Compare-Object $releaseFiles $zip.Entries.FullName) { throw 'ZIP has unexpected contents.' }
+        if (Compare-Object ($releaseFiles + 'Install.exe') $zip.Entries.FullName) { throw 'ZIP has unexpected contents.' }
+        $launcher = $zip.GetEntry('Install.exe').Open()
+        $image = New-Object IO.MemoryStream
+        try {
+            $launcher.CopyTo($image)
+            $bytes = $image.ToArray()
+            $header = [BitConverter]::ToInt32($bytes, 0x3c)
+            if ([BitConverter]::ToUInt16($bytes, $header + 4) -ne 0x8664 -or
+                [BitConverter]::ToUInt16($bytes, $header + 92) -ne 2 -or
+                ![Text.Encoding]::UTF8.GetString($bytes).Contains('requireAdministrator')) {
+                throw 'Install.exe must be an x64 GUI application with an elevation manifest.'
+            }
+        } finally {
+            $launcher.Dispose()
+            $image.Dispose()
+        }
     } finally {
         $zip.Dispose()
     }
     $digest = (Get-Content -LiteralPath "$archive.sha256" -Raw).Split(' ')[0]
     if ($digest -ne (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash) { throw 'ZIP checksum mismatch.' }
-    Write-Output 'Catalog, both installation plans, ZIP contents and SHA-256 are valid.'
+    Write-Output 'Catalog, both installation plans, x64 GUI launcher, ZIP and SHA-256 are valid.'
 } finally {
     Remove-Item -LiteralPath $directory -Recurse -Force -ErrorAction SilentlyContinue
 }

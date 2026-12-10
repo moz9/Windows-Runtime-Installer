@@ -87,7 +87,7 @@ function Test-ComponentPresent {
 function Invoke-InstallerProcess {
     param([string]$Path, [string]$Arguments, [string]$Directory)
 
-    $process = Start-Process -FilePath $Path -ArgumentList $Arguments -WorkingDirectory $Directory -Wait -PassThru
+    $process = Start-Process -FilePath $Path -ArgumentList $Arguments -WorkingDirectory $Directory -WindowStyle Hidden -Wait -PassThru
     return $process.ExitCode
 }
 
@@ -183,9 +183,12 @@ function Start-RuntimeInstaller {
         Write-Host "Log: $log"
         $failed = 0
         $restart = $false
-        foreach ($package in Get-InstallPlan $catalog $build) {
+        $packages = @(Get-InstallPlan $catalog $build)
+        $step = 0
+        foreach ($package in $packages) {
+            $step++
             try {
-                Write-Host "`n$($package.name)"
+                Write-Host "`n[$step/$($packages.Count)] $($package.name)"
                 if (Test-ComponentPresent $package) {
                     Write-Host 'Already installed.'
                     continue

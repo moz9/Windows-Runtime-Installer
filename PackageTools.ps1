@@ -57,12 +57,27 @@ function Save-VendorFile {
         throw "Unexpected vendor URL: $Uri"
     }
 
-    $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
-    $finalUrl = & $curl -q --fail --silent --show-error --location --max-redirs 8 `
-        --proto '=https' --proto-redir '=https' --connect-timeout 20 --max-time 900 `
-        --retry 2 --output $Path --write-out '%{url_effective}' $Uri.AbsoluteUri
-    if ($LASTEXITCODE -ne 0) {
-        throw "Download failed (curl $LASTEXITCODE): $Uri"
+    $startInfo = New-Object Diagnostics.ProcessStartInfo
+    $startInfo.FileName = Join-Path $env:SystemRoot 'System32\curl.exe'
+    $startInfo.Arguments = ('-q --fail --silent --show-error --location --max-redirs 8 ' +
+        '--proto =https --proto-redir =https --connect-timeout 20 --max-time 900 ' +
+        '--retry 2 --output "{0}" --write-out %{{url_effective}} "{1}"') -f $Path, $Uri.AbsoluteUri
+    $startInfo.UseShellExecute = $false
+    $startInfo.CreateNoWindow = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $download = [Diagnostics.Process]::Start($startInfo)
+    try {
+        $stdout = $download.StandardOutput.ReadToEndAsync()
+        $stderr = $download.StandardError.ReadToEndAsync()
+        $download.WaitForExit()
+        $finalUrl = $stdout.GetAwaiter().GetResult().Trim()
+        $detail = $stderr.GetAwaiter().GetResult().Trim()
+        if ($download.ExitCode -ne 0) {
+            throw "Download failed (curl $($download.ExitCode)): $Uri. $detail"
+        }
+    } finally {
+        $download.Dispose()
     }
     $final = [uri]$finalUrl
     if ($final.Scheme -ne 'https' -or $final.Host -notin $allowedHosts -or

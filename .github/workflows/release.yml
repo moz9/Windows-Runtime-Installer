@@ -45,7 +45,7 @@ jobs:
               throw 'Release notes are required.'
           }
           $notesFile = Join-Path $env:RUNNER_TEMP 'installer-release-notes.md'
-          @($env:RELEASE_SUMMARY.Trim(), '', 'Скачайте `Windows-Runtime-Installer.zip`, распакуйте архив и запустите `Install.cmd`.') |
+          @($env:RELEASE_SUMMARY.Trim(), '', 'Скачайте `Windows-Runtime-Installer.zip`, распакуйте архив и запустите `Install.exe`.') |
               Set-Content -LiteralPath $notesFile -Encoding utf8
           gh release create $env:RELEASE_TAG 'dist/Windows-Runtime-Installer.zip' 'dist/Windows-Runtime-Installer.zip.sha256' `
               --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA `
