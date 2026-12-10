@@ -61,7 +61,7 @@ function Test-ComponentPresent {
             }
         }
         { $Package.id -match '^vc(2005|2008|2010|2012|2013)-' } {
-            $year = $Matches[1]
+            $year = $Package.id.Split('-')[0].Substring(2)
             foreach ($root in 'HKLM:\SOFTWARE\Microsoft', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft') {
                 if ($year -eq '2005') {
                     $architecture = if ($root -like '*WOW6432Node*') { 'x86' } else { 'x64' }
